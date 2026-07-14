@@ -10,6 +10,25 @@ fn main() {
         panic!("box3d-sys (stdb flavor) builds for wasm32-unknown-unknown only; use upstream box3d-sys for native targets");
     }
 
+    // Prebuilt escape hatch: point BOX3D_PREBUILT_LIB at a wasm32 `libbox3d.a`
+    // built once, and the C compile is skipped entirely — CI runners and dev
+    // machines then build the module with no C toolchain. Teams typically
+    // commit one archive and share it; unset the var to build from source.
+    println!("cargo:rerun-if-env-changed=BOX3D_PREBUILT_LIB");
+    if let Ok(lib) = std::env::var("BOX3D_PREBUILT_LIB") {
+        let path = PathBuf::from(&lib);
+        // The archive is box3d's own lib, so the link name is always `box3d`
+        // (`libbox3d.a`); only its directory varies.
+        let dir = match path.parent() {
+            Some(p) if !p.as_os_str().is_empty() => p.to_path_buf(),
+            _ => PathBuf::from("."),
+        };
+        println!("cargo:rustc-link-search=native={}", dir.display());
+        println!("cargo:rustc-link-lib=static=box3d");
+        println!("cargo:rerun-if-changed={}", path.display());
+        return;
+    }
+
     let src = PathBuf::from("../../vendor/box3d/src");
     let mut build = cc::Build::new();
 

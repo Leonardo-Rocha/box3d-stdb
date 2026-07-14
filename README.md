@@ -244,6 +244,7 @@ genuinely doesn't need to outlive a crash — that single switch buys back the e
 
 | knob | default | effect |
 | --- | --- | --- |
+| `BOX3D_PREBUILT_LIB=<path>` env var at build time | unset | link the wasm32 `libbox3d.a` at this path and skip the C compile entirely — build the module with no C toolchain. Commit one archive so every dev machine and CI runner reuses it |
 | `BOX3D_MAX_WORLDS` env var at build time | `1024` | overrides box3d's world cap (upstream 128; must stay < 65535) |
 | `simd` cargo feature | **on** | wasm SIMD128 codegen via emscripten's SSE2 compat headers. Measured ~1.7× faster on contact-heavy scenes with bit-identical results vs scalar |
 | `BOX3D_FORCE_SCALAR=1` env var at build time | unset | forces the scalar path even with `simd` enabled (cargo features are additive, so scalar can't be selected by feature once the wrapper pulls our defaults) |
