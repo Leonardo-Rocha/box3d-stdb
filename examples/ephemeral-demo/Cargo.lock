@@ -66,9 +66,9 @@ dependencies = [
 
 [[package]]
 name = "box3d"
-version = "0.1.14"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "207c9793be793bd36f7b13691e34ae1a75bd29d212886a707a0934b10fa54f16"
+checksum = "e766e9b580e1ef43062822957d7ebeb639497d6a29513878c4f678fb00d0635c"
 dependencies = [
  "box3d-sys",
 ]
@@ -86,7 +86,7 @@ dependencies = [
 
 [[package]]
 name = "box3d-stdb"
-version = "0.1.14"
+version = "0.2.2"
 dependencies = [
  "box3d",
  "box3d-sys",
@@ -96,7 +96,7 @@ dependencies = [
 
 [[package]]
 name = "box3d-sys"
-version = "0.1.14"
+version = "0.1.16"
 dependencies = [
  "cc",
  "libm",

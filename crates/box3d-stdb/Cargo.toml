@@ -1,10 +1,10 @@
 [package]
 name = "box3d-stdb"
 # Tracks the box3d wrapper version it re-exports.
-version = "0.1.14"
+version = "0.2.2"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/suirad/box3d-stdb"
+repository = "https://github.com/Qilvo-Tech/box3d-stdb"
 description = "SpacetimeDB integration for box3d: re-exports the box3d wrapper API"
 
 [lib]
@@ -18,9 +18,9 @@ public-mirror = []
 
 [dependencies]
 spacetimedb = "2.6"
-box3d = "0.1.14"
+box3d = "0.2.2"
 # Deliberately direct (wrapper already pulls sys): feature forwarding requires
 # it, and the glue layer needs raw FFI (step events, internal APIs).
-box3d-sys = "0.1.14"
+box3d-sys = "0.1.16"
 # The `log` facade — SpacetimeDB modules install a logger, so this reaches the module log.
 log = "0.4"

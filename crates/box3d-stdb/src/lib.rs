@@ -8,7 +8,7 @@
 //! durable stamp on every tick, rebuilt from tables the moment trust is lost.
 //!
 //! Consumed as a git dependency plus `[patch.crates-io]` for the wasm-ready `box3d-sys` — see
-//! the [repository README](https://github.com/suirad/box3d-stdb) for the two `Cargo.toml` lines.
+//! the [repository README](https://github.com/Qilvo-Tech/box3d-stdb) for the two `Cargo.toml` lines.
 //!
 //! # One world, one tick
 //!
@@ -131,7 +131,7 @@
 //! from `b3_world` as a match clock.
 //!
 //! Measurements, tuning, and full walkthroughs: the
-//! [repository README](https://github.com/suirad/box3d-stdb) and `examples/` (mirrored demo,
+//! [repository README](https://github.com/Qilvo-Tech/box3d-stdb) and `examples/` (mirrored demo,
 //! ephemeral broadcast, procedure tick, and a multiplayer sandbox with a three.js web client).
 
 #[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]

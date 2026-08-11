@@ -5,6 +5,15 @@ they build on (see README maintenance policy).
 
 ## [Unreleased]
 
+### Box3D 3fc20f5 / Rust wrapper 0.2.2
+
+- Updated the vendored Box3D C source from `29bf523` to `3fc20f5`, matching
+  `godot-box3d` v0.2.4 for client/server collision-query parity.
+- Updated the safe Rust wrapper to `box3d 0.2.2` and the drop-in raw package to
+  `box3d-sys 0.1.16`; regenerated committed bindings for
+  `wasm32-unknown-unknown`.
+- Re-verified fully linked SIMD and forced-scalar wasm release builds.
+
 ## v0.1.14-r3 — 2026-07-09
 
 ### Activity-adaptive ticking (crate-native)
