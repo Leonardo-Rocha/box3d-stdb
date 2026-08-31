@@ -1,0 +1,15 @@
+[package]
+name = "box3d"
+version = "0.2.2"
+edition = "2021"
+description = "Safe Rust bindings for Box3D."
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/Tebarem/box3d-rs"
+
+[features]
+default = []
+double-precision = ["box3d-sys/double-precision"]
+
+[dependencies]
+box3d-sys = { path = "..", version = "0.1.16" }

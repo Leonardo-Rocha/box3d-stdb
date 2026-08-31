@@ -169,12 +169,13 @@ pub const B3_CHILD_POWER: u32 = 20;
 pub const B3_MAX_SHAPES: u32 = 4194304;
 pub const B3_MAX_CHILD_SHAPES: u32 = 1048576;
 pub const B3_RESTITUTION_ITERATIONS: u32 = 1;
+pub const B3_MAX_MESH_CONTACT_TRIANGLES: u32 = 256;
 pub const B3_DYNAMIC_TREE_VERSION: i64 = -7787375179321898166;
-pub const B3_HULL_VERSION: i64 = -2715301031560262655;
-pub const B3_MESH_VERSION: i64 = -6066037853393090451;
+pub const B3_HULL_VERSION: u64 = 5353818467820062812;
+pub const B3_MESH_VERSION: i64 = -6148651537399239945;
 pub const B3_HEIGHT_FIELD_HOLE: u32 = 255;
-pub const B3_HEIGHT_FIELD_VERSION: i64 = -8423759003537458044;
-pub const B3_COMPOUND_VERSION: u64 = 6012353156626885901;
+pub const B3_HEIGHT_FIELD_VERSION: i64 = -8196016980499085064;
+pub const B3_COMPOUND_VERSION: i64 = -4460975412889416758;
 pub const B3_MAX_COMPOUND_MESH_MATERIALS: u32 = 4;
 #[doc = " Prototype for user allocation function.\n\t@param size the allocation size in bytes\n\t@param alignment the required alignment, guaranteed to be a power of 2"]
 pub type b3AllocFcn = ::std::option::Option<
@@ -1216,7 +1217,7 @@ pub struct b3SphericalJointDef {
     pub enableMotor: bool,
     #[doc = " The maximum motor torque, typically in newton-meters. Non-negative number."]
     pub maxMotorTorque: f32,
-    #[doc = " The desired motor angular velocity in radians per second."]
+    #[doc = " The desired motor angular velocity in radians per second. This is the relative angular\n velocity between the two bodies in world space.\n motorVelocity = angularVelocityB - angularVelocityA"]
     pub motorVelocity: b3Vec3,
 }
 impl Default for b3SphericalJointDef {
@@ -1854,25 +1855,25 @@ pub const b3TOIState_b3_toiStateHit: b3TOIState = 3;
 pub const b3TOIState_b3_toiStateSeparated: b3TOIState = 4;
 #[doc = " Describes the TOI output"]
 pub type b3TOIState = ::std::os::raw::c_int;
-#[doc = " Time of impact output"]
+#[doc = " Time of impact output."]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct b3TOIOutput {
-    #[doc = " The type of result"]
+    #[doc = " The type of result."]
     pub state: b3TOIState,
-    #[doc = " The hit point"]
+    #[doc = " The hit point. A shared point if overlapped."]
     pub point: b3Vec3,
-    #[doc = " The hit normal"]
+    #[doc = " The hit normal. Zero if overlapped."]
     pub normal: b3Vec3,
-    #[doc = " The sweep time of the collision"]
+    #[doc = " The sweep time of the collision. 0 if overlapped."]
     pub fraction: f32,
-    #[doc = " The final distance"]
+    #[doc = " The final distance. 0 if overlapped."]
     pub distance: f32,
-    #[doc = " Number of outer iterations"]
+    #[doc = " Number of outer iterations."]
     pub distanceIterations: ::std::os::raw::c_int,
-    #[doc = " Total number of push back iterations"]
+    #[doc = " Total number of push back iterations."]
     pub pushBackIterations: ::std::os::raw::c_int,
-    #[doc = " Total number of root iterations"]
+    #[doc = " Total number of root iterations."]
     pub rootIterations: ::std::os::raw::c_int,
     #[doc = " Indicates that the time of impact detected initial\n overlap and used a fallback sphere as a last ditch effort\n to prevent tunneling."]
     pub usedFallback: bool,
@@ -2048,6 +2049,12 @@ pub struct b3PlaneResult {
     pub plane: b3Plane,
     #[doc = " Closest point on the shape. May not be unique."]
     pub point: b3Vec3,
+    #[doc = " The index of the mesh or height field triangle hit."]
+    pub triangleIndex: ::std::os::raw::c_int,
+    #[doc = " The index of the compound child shape."]
+    pub childIndex: ::std::os::raw::c_int,
+    #[doc = " The material index."]
+    pub materialIndex: ::std::os::raw::c_int,
 }
 #[doc = " These are collision planes that can be fed to b3SolvePlanes. Normally\n this is assembled by the user from plane results in b3PlaneResult."]
 #[repr(C)]
@@ -2079,6 +2086,19 @@ pub struct b3BodyPlaneResult {
     pub shapeId: b3ShapeId,
     #[doc = " The plane result."]
     pub result: b3PlaneResult,
+}
+#[doc = " Body time of impact result for movers."]
+#[repr(C)]
+#[derive(Debug, Default, Copy, Clone)]
+pub struct b3BodyTOIResult {
+    #[doc = " The hit point in world space."]
+    pub point: b3Pos,
+    #[doc = " The hit normal. Points from the body to the mover."]
+    pub normal: b3Vec3,
+    #[doc = " The sweep time of the collision."]
+    pub fraction: f32,
+    #[doc = " The hit shape."]
+    pub shapeId: b3ShapeId,
 }
 #[doc = " Used to collect collision planes for character movers.\n Return true to continue gathering planes."]
 pub type b3PlaneResultFcn = ::std::option::Option<
@@ -2157,10 +2177,8 @@ pub struct b3HullFace {
 pub struct b3HullData {
     #[doc = " Version must be first and match B3_HULL_VERSION"]
     pub version: u64,
-    #[doc = " The total number of bytes for this hull."]
-    pub byteCount: ::std::os::raw::c_int,
     #[doc = " Hash of this hull (this field is zero when the hash is computed)."]
-    pub hash: u32,
+    pub hash: u64,
     #[doc = " Axis-aligned box in local space."]
     pub aabb: b3AABB,
     #[doc = " Surface area, typically in squared meters."]
@@ -2174,27 +2192,27 @@ pub struct b3HullData {
     #[doc = " The inertia tensor about the centroid."]
     pub centralInertia: b3Matrix3,
     #[doc = " The vertex count."]
-    pub vertexCount: ::std::os::raw::c_int,
+    pub vertexCount: i32,
     #[doc = " Offset of the vertex array in bytes from the struct address."]
-    pub vertexOffset: ::std::os::raw::c_int,
+    pub vertexOffset: i32,
     #[doc = " Offset of the point array in bytes from the struct address."]
-    pub pointOffset: ::std::os::raw::c_int,
+    pub pointOffset: i32,
     #[doc = " This is the half-edge count (double the edge count)"]
-    pub edgeCount: ::std::os::raw::c_int,
+    pub edgeCount: i32,
     #[doc = " Offset of the edge array in bytes from the struct address."]
-    pub edgeOffset: ::std::os::raw::c_int,
+    pub edgeOffset: i32,
     #[doc = " The face count. Hulls faces are convex polygons."]
-    pub faceCount: ::std::os::raw::c_int,
+    pub faceCount: i32,
     #[doc = " Offset of the face plane array in bytes from the struct address."]
-    pub planeOffset: ::std::os::raw::c_int,
+    pub planeOffset: i32,
     #[doc = " Offset of the face array in bytes from the struct address."]
-    pub faceOffset: ::std::os::raw::c_int,
+    pub faceOffset: i32,
     #[doc = " Offset of structure of array (SOA) vertices"]
-    pub soaVertexOffset: ::std::os::raw::c_int,
+    pub soaVertexOffset: i32,
     #[doc = " Offset of structure of array (SOA) unit normal vectors"]
-    pub soaNormalOffset: ::std::os::raw::c_int,
-    #[doc = " Explicit padding. Hull identity is a content hash and memcmp over raw bytes,\n so there must be no unnamed padding for struct copies to scramble."]
-    pub padding: ::std::os::raw::c_int,
+    pub soaNormalOffset: i32,
+    #[doc = " The total number of bytes for this hull."]
+    pub byteCount: i32,
 }
 #[doc = " Efficient box hull"]
 #[repr(C)]
@@ -2212,8 +2230,8 @@ pub struct b3BoxHull {
     pub boxPlanes: [b3Plane; 6usize],
     #[doc = "< Box faces."]
     pub boxFaces: [b3HullFace; 6usize],
-    #[doc = "< Explicit padding, see b3HullData::padding."]
-    pub padding: [u8; 10usize],
+    #[doc = "< Explicit padding."]
+    pub padding: [u8; 2usize],
     #[doc = "< vertex x"]
     pub vx: [f32; 8usize],
     #[doc = "< vertex y"]
@@ -2227,13 +2245,15 @@ pub struct b3BoxHull {
     #[doc = "< normal z, padded to multiple of 4"]
     pub nz: [f32; 8usize],
 }
-#[doc = " This is used to create a re-usable collision mesh."]
+#[doc = " This is used to create a re-usable collision mesh. No pointers\n are held to this data in b3MeshData. So all this data can be temporary."]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct b3MeshDef {
-    #[doc = " Triangle vertices"]
+    #[doc = " Triangle vertices."]
     pub vertices: *mut b3Vec3,
-    #[doc = " Triangle vertex indices. 3 for each triangle. CCW winding."]
+    #[doc = " Stride between vertices. Use 0 for contiguous vertices."]
+    pub stride: usize,
+    #[doc = " Triangle vertex indices. 3 for each triangle. CCW winding unless CW is indicated below."]
     pub indices: *mut i32,
     #[doc = " Triangle material index. 1 per triangle. Indexes into b3ShapeDef::materials.\n This allows different run-time material data to be associated with different\n instances of this mesh."]
     pub materialIndices: *mut u8,
@@ -2249,6 +2269,8 @@ pub struct b3MeshDef {
     pub useMedianSplit: bool,
     #[doc = " Compute triangle adjacency information using shared edges"]
     pub identifyEdges: bool,
+    #[doc = " Input indices have clockWise winding order."]
+    pub clockWiseWinding: bool,
 }
 impl Default for b3MeshDef {
     fn default() -> Self {
@@ -2502,36 +2524,38 @@ impl Default for b3MeshNode {
 pub struct b3MeshData {
     #[doc = " Version must be first."]
     pub version: u64,
-    #[doc = " The total number of bytes for this mesh."]
-    pub byteCount: ::std::os::raw::c_int,
     #[doc = " Hash of this mesh (this field is zero when the hash is computed)"]
-    pub hash: u32,
+    pub hash: u64,
+    #[doc = " The total number of bytes for this mesh."]
+    pub byteCount: i32,
     #[doc = " Local axis-aligned box."]
     pub bounds: b3AABB,
     #[doc = " Combined surface area of all triangles. Single-sided."]
     pub surfaceArea: f32,
     #[doc = " The height of the bounding volume hierarchy."]
-    pub treeHeight: ::std::os::raw::c_int,
+    pub treeHeight: i32,
     #[doc = " The number of degenerate triangles. Diagnostic."]
-    pub degenerateCount: ::std::os::raw::c_int,
+    pub degenerateCount: i32,
     #[doc = " Offset of the node array in bytes from the struct address."]
-    pub nodeOffset: ::std::os::raw::c_int,
+    pub nodeOffset: i32,
     #[doc = " The number of BVH nodes."]
-    pub nodeCount: ::std::os::raw::c_int,
+    pub nodeCount: i32,
     #[doc = " Offset of the vertex array in bytes from the struct address."]
-    pub vertexOffset: ::std::os::raw::c_int,
+    pub vertexOffset: i32,
     #[doc = " The number of vertices."]
-    pub vertexCount: ::std::os::raw::c_int,
+    pub vertexCount: i32,
     #[doc = " Offset of the triangle array in bytes from the struct address."]
-    pub triangleOffset: ::std::os::raw::c_int,
+    pub triangleOffset: i32,
     #[doc = " The number of triangles."]
-    pub triangleCount: ::std::os::raw::c_int,
+    pub triangleCount: i32,
     #[doc = " Offset of the material array in bytes from the struct address."]
-    pub materialOffset: ::std::os::raw::c_int,
+    pub materialOffset: i32,
     #[doc = " The number of materials."]
-    pub materialCount: ::std::os::raw::c_int,
+    pub materialCount: i32,
     #[doc = " Offset of the triangle flag array in bytes from the struct address."]
-    pub flagsOffset: ::std::os::raw::c_int,
+    pub flagsOffset: i32,
+    #[doc = " Explicit padding."]
+    pub padding: i32,
 }
 #[doc = " This allows mesh data to be re-used with different scales."]
 #[repr(C)]
@@ -2551,7 +2575,7 @@ impl Default for b3Mesh {
         }
     }
 }
-#[doc = " Data used to create a height field"]
+#[doc = " Data used to create a height field. No pointers are held to this data."]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct b3HeightFieldDef {
@@ -2587,10 +2611,10 @@ impl Default for b3HeightFieldDef {
 pub struct b3HeightFieldData {
     #[doc = " Version must be first and match B3_HEIGHT_FIELD_VERSION"]
     pub version: u64,
+    #[doc = " Hash of this height field (this field is zero when the hash is computed)."]
+    pub hash: u64,
     #[doc = " The total number of bytes for this height field."]
     pub byteCount: ::std::os::raw::c_int,
-    #[doc = " Hash of this height field (this field is zero when the hash is computed)."]
-    pub hash: u32,
     #[doc = " The local axis-aligned bounding box."]
     pub aabb: b3AABB,
     #[doc = " The minimum y value."]
@@ -2602,19 +2626,19 @@ pub struct b3HeightFieldData {
     #[doc = " The overall scale."]
     pub scale: b3Vec3,
     #[doc = " The number of grid columns along the local x-axis."]
-    pub columnCount: ::std::os::raw::c_int,
+    pub columnCount: i32,
     #[doc = " The number of grid rows along the local z-axis."]
-    pub rowCount: ::std::os::raw::c_int,
+    pub rowCount: i32,
     #[doc = " Offset of the compressed height array in bytes from the struct address.\n uint16_t, one per grid point."]
-    pub heightsOffset: ::std::os::raw::c_int,
+    pub heightsOffset: i32,
     #[doc = " Offset of the material index array in bytes from the struct address.\n uint8_t, one per cell."]
-    pub materialOffset: ::std::os::raw::c_int,
+    pub materialOffset: i32,
     #[doc = " Offset of the flag array in bytes from the struct address.\n uint8_t, one per triangle."]
-    pub flagsOffset: ::std::os::raw::c_int,
+    pub flagsOffset: i32,
     #[doc = " Triangle winding."]
-    pub clockwise: bool,
-    #[doc = " Explicit padding. Identity is a content hash over raw bytes, so there must\n be no unnamed padding for struct copies to scramble."]
-    pub padding: [u8; 3usize],
+    pub clockwise: u8,
+    #[doc = " Explicit padding."]
+    pub padding: [u8; 7usize],
 }
 #[doc = " Definition for a capsule in a compound shape."]
 #[repr(C)]
@@ -4136,7 +4160,7 @@ unsafe extern "C" {
     ) -> b3TreeStats;
 }
 unsafe extern "C" {
-    #[doc = " Cast a ray into the world to collect shapes in the path of the ray.\n Your callback function controls whether you get the closest point, any point, or n-points.\n @note The callback function may receive shapes in any order\n @param worldId The world to cast the ray against\n @param origin The start point of the ray\n @param translation The translation of the ray from the start point to the end point\n @param filter Contains bit flags to filter unwanted shapes from the results\n @param fcn A user implemented callback function\n @param context A user context that is passed along to the callback function\n\t@return traversal performance counters"]
+    #[doc = " Cast a ray into the world to collect shapes in the path of the ray.\n Your callback function controls whether you get the closest point, any point, or n-points.\n Ignores back-side collision on meshes and height-fields.\n @note The callback function may receive shapes in any order\n @param worldId The world to cast the ray against\n @param origin The start point of the ray\n @param translation The translation of the ray from the start point to the end point\n @param filter Contains bit flags to filter unwanted shapes from the results\n @param fcn A user implemented callback function\n @param context A user context that is passed along to the callback function\n\t@return traversal performance counters"]
     pub fn b3World_CastRay(
         worldId: b3WorldId,
         origin: b3Pos,
@@ -4147,7 +4171,7 @@ unsafe extern "C" {
     ) -> b3TreeStats;
 }
 unsafe extern "C" {
-    #[doc = " Cast a ray into the world to collect the closest hit. This is a convenience function. Ignores initial overlap.\n This is less general than b3World_CastRay() and does not allow for custom filtering."]
+    #[doc = " Cast a ray into the world to collect the closest hit. This is a convenience function. Ignores initial overlap.\n This is less general than b3World_CastRay() and does not allow for custom filtering. Ignores back-side collision\n on meshes and height-fields."]
     pub fn b3World_CastRayClosest(
         worldId: b3WorldId,
         origin: b3Pos,
@@ -4156,7 +4180,7 @@ unsafe extern "C" {
     ) -> b3RayResult;
 }
 unsafe extern "C" {
-    #[doc = " Cast a shape through the world. Similar to a cast ray except that a shape is cast instead of a point.\n The proxy points are relative to the origin and the hit points come back as world positions, so the\n cast stays precise far from the world origin.\n\t@see b3World_CastRay"]
+    #[doc = " Cast a shape through the world. Similar to a cast ray except that a shape is cast instead of a point.\n The proxy points are relative to the origin and the hit points come back as world positions, so the\n cast stays precise far from the world origin. Ignores back-side collision on meshes and height-fields.\n\t@see b3World_CastRay"]
     pub fn b3World_CastShape(
         worldId: b3WorldId,
         origin: b3Pos,
@@ -4168,7 +4192,7 @@ unsafe extern "C" {
     ) -> b3TreeStats;
 }
 unsafe extern "C" {
-    #[doc = " Cast a capsule mover through the world. This is a special shape cast that handles sliding along other shapes while reducing\n clipping. This is not a good source of information about what the mover is touching. Instead use the planes returned by\n b3World_CollideMover.\n @param worldId World to cast the mover against\n @param origin World position the mover capsule is relative to\n @param mover Capsule mover, relative to the origin\n @param translation Desired mover translation\n @param filter Contains bit flags to filter unwanted shapes from the results\n @param fcn Optional callback for custom shape filtering\n @param context A user context that is passed along to the callback function\n @return the translation fraction"]
+    #[doc = " Cast a capsule mover through the world. This is a special shape cast that handles sliding along other shapes while reducing\n clipping. This is not a good source of information about what the mover is touching. Instead use the planes returned by\n b3World_CollideMover. Ignores back-side collision on meshes and height-fields.\n @param worldId World to cast the mover against\n @param origin World position the mover capsule is relative to\n @param mover Capsule mover, relative to the origin\n @param translation Desired mover translation\n @param filter Contains bit flags to filter unwanted shapes from the results\n @param fcn Optional callback for custom shape filtering\n @param context A user context that is passed along to the callback function\n @return the translation fraction"]
     pub fn b3World_CastMover(
         worldId: b3WorldId,
         origin: b3Pos,
@@ -4180,7 +4204,7 @@ unsafe extern "C" {
     ) -> f32;
 }
 unsafe extern "C" {
-    #[doc = " Collide a capsule mover with the world, gathering collision planes that can be fed to b3SolvePlanes. Useful for\n kinematic character movement. The mover and the returned planes are relative to the origin."]
+    #[doc = " Collide a capsule mover with the world, gathering collision planes that can be fed to b3SolvePlanes. Useful for\n kinematic character movement. The mover and the returned planes are relative to the origin.\n Ignores back-side collision on meshes and height-fields."]
     pub fn b3World_CollideMover(
         worldId: b3WorldId,
         origin: b3Pos,
@@ -4405,7 +4429,7 @@ pub struct b3RecPlayerInfo {
 }
 unsafe extern "C" {
     #[doc = " Create a player over a recording. Owns a private copy of the bytes.\n @param data pointer to recording bytes\n @param size byte count of the recording\n @param workerCount worker count for the replay world; pass 1 to match a serial recording.\n Replaying at a different count re-partitions the constraint graph, so the StateHash check\n becomes a cross-thread determinism test. Adjustable later with b3RecPlayer_SetWorkerCount.\n @return a new player, or NULL on bad header or deserialization failure"]
-    pub fn b3RecPlayer_Create(
+    pub fn b3CreatePlayer(
         data: *const ::std::os::raw::c_void,
         size: ::std::os::raw::c_int,
         workerCount: ::std::os::raw::c_int,
@@ -4413,7 +4437,7 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     #[doc = " Destroy the player and free all memory. Restores the previous global length scale."]
-    pub fn b3RecPlayer_Destroy(player: *mut b3RecPlayer);
+    pub fn b3DestroyPlayer(player: *mut b3RecPlayer);
 }
 unsafe extern "C" {
     #[doc = " Advance one frame. dispatch ops until the next Step completes.\n @return true when a frame was stepped, false at end-of-recording"]
@@ -4882,11 +4906,23 @@ unsafe extern "C" {
     pub fn b3Body_ComputeAABB(bodyId: b3BodyId) -> b3AABB;
 }
 unsafe extern "C" {
+    #[doc = " The minimum distance from any shape to the shape centroid."]
+    pub fn b3Body_GetMinExtent(bodyId: b3BodyId) -> f32;
+}
+unsafe extern "C" {
+    #[doc = " The maximum extent vector from any point on the body shapes to the center of mass."]
+    pub fn b3Body_GetMaxExtent(bodyId: b3BodyId) -> b3Vec3;
+}
+unsafe extern "C" {
+    #[doc = " The maximum extent vector from any point on the body shapes to the body origin. Conservative."]
+    pub fn b3Body_GetMaxExtentOrigin(bodyId: b3BodyId) -> b3Vec3;
+}
+unsafe extern "C" {
     #[doc = " Get the closest point on a body to a world target."]
     pub fn b3Body_GetClosestPoint(bodyId: b3BodyId, result: *mut b3Vec3, target: b3Vec3) -> f32;
 }
 unsafe extern "C" {
-    #[doc = " Cast a ray at a specific body using a specified body transform."]
+    #[doc = " Cast a ray at a specific body using a specified body transform.\n Ignores back-side collision on meshes and height-fields."]
     pub fn b3Body_CastRay(
         bodyId: b3BodyId,
         origin: b3Pos,
@@ -4897,7 +4933,7 @@ unsafe extern "C" {
     ) -> b3BodyCastResult;
 }
 unsafe extern "C" {
-    #[doc = " Cast a shape at a specific body using a specified body transform."]
+    #[doc = " Cast a shape at a specific body using a specified body transform.\n Ignores back-side collision on meshes and height-fields."]
     pub fn b3Body_CastShape(
         bodyId: b3BodyId,
         origin: b3Pos,
@@ -4920,7 +4956,7 @@ unsafe extern "C" {
     ) -> bool;
 }
 unsafe extern "C" {
-    #[doc = " Collide a character mover with a specific body using a specified body transform."]
+    #[doc = " Collide a character mover with a specific body using a specified body transform.\n Only considers convex shapes on the body."]
     pub fn b3Body_CollideMover(
         bodyId: b3BodyId,
         bodyPlanes: *mut b3BodyPlaneResult,
@@ -4930,6 +4966,18 @@ unsafe extern "C" {
         filter: b3QueryFilter,
         bodyTransform: b3WorldTransform,
     ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " Perform a time of impact between a character mover and a body using specified sweep transforms.\n Initial overlap of any shape on the body is ignored. A non-overlapped shape can still be hit.\n Only considers convex shapes on the body."]
+    pub fn b3Body_TimeOfImpactMover(
+        bodyId: b3BodyId,
+        origin: b3Pos,
+        mover: *const b3Capsule,
+        moverTranslation: b3Vec3,
+        filter: b3QueryFilter,
+        bodyTransform1: b3WorldTransform,
+        bodyTransform2: b3WorldTransform,
+    ) -> b3BodyTOIResult;
 }
 unsafe extern "C" {
     #[doc = " Create a circle shape and attach it to a body. The shape definition and geometry are fully cloned.\n Contacts are not created until the next time step.\n @return the shape id for accessing the shape"]
@@ -5271,6 +5319,10 @@ unsafe extern "C" {
 unsafe extern "C" {
     #[doc = " Wake the bodies connect to this joint"]
     pub fn b3Joint_WakeBodies(jointId: b3JointId);
+}
+unsafe extern "C" {
+    #[doc = " Is the joint awake? If true then an attached body is awake."]
+    pub fn b3Joint_IsAwake(jointId: b3JointId) -> bool;
 }
 unsafe extern "C" {
     #[doc = " Get the current constraint force for this joint"]
@@ -5811,7 +5863,7 @@ unsafe extern "C" {
     pub fn b3SphericalJoint_IsMotorEnabled(jointId: b3JointId) -> bool;
 }
 unsafe extern "C" {
-    #[doc = " Set the spherical joint motor velocity in radians per second"]
+    #[doc = " Set the spherical joint motor velocity in radians per second. This is the relative angular\n velocity between the two bodies in world space.\n motorVelocity = angularVelocityB - angularVelocityA"]
     pub fn b3SphericalJoint_SetMotorVelocity(jointId: b3JointId, motorVelocity: b3Vec3);
 }
 unsafe extern "C" {

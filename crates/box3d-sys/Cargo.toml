@@ -15,6 +15,7 @@ description = "Raw Rust FFI bindings for Box3D, built for SpacetimeDB wasm modul
 # the box3d wrapper enables our defaults unconditionally).
 default = ["simd"]
 simd = []
+double-precision = []
 
 [dependencies]
 libm = "0.2"
